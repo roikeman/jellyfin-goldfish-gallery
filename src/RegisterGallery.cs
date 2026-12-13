@@ -34,7 +34,8 @@ public sealed class RegisterGallery(ILogger<RegisterGallery> logger) : ISchedule
         register.Invoke(null, [new JObject
         {
             ["id"] = "6ee57754-1de3-4162-93d2-269b4cd2490a",
-            ["fileNamePattern"] = @"(^|/)index\.html$",
+            // File Transformation prefers the exact-path pipeline over regex matches.
+            ["fileNamePattern"] = "index.html",
             ["callbackAssembly"] = assembly.FullName,
             ["callbackClass"] = typeof(RegisterGallery).FullName,
             ["callbackMethod"] = nameof(TransformIndex)

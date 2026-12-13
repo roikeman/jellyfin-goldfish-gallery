@@ -52,13 +52,13 @@ contain the File Transformation plugin. Common paths depend on the installation.
 | LinuxServer.io container | `/config/data/plugins` inside the container |
 | Windows direct install | `%LOCALAPPDATA%\jellyfin\plugins` |
 
-Create a subdirectory called `Goldfish Avatar Gallery_1.0.0.0` there and copy
+Create a subdirectory called `Goldfish Avatar Gallery_1.0.1.0` there and copy
 `dist/GoldfishGallery.dll` into it. Only the gallery DLL is needed. For a
 Debian or Ubuntu package installation, run this from the repository directory
 on the server:
 
 ```sh
-plugin_dir='/var/lib/jellyfin/plugins/Goldfish Avatar Gallery_1.0.0.0'
+plugin_dir='/var/lib/jellyfin/plugins/Goldfish Avatar Gallery_1.0.1.0'
 sudo install -d -m 0755 "$plugin_dir"
 sudo install -m 0644 dist/GoldfishGallery.dll "$plugin_dir/GoldfishGallery.dll"
 sudo systemctl restart jellyfin
@@ -89,6 +89,6 @@ privileges are required.
 
 ## Uninstall
 
-Stop Jellyfin, move the `Goldfish Avatar Gallery_1.0.0.0` directory out of its
+Stop Jellyfin, move the `Goldfish Avatar Gallery_1.0.1.0` directory out of its
 `plugins` directory, and start Jellyfin again. Profile pictures already
 chosen from the gallery are stored as Jellyfin user images and remain available.
