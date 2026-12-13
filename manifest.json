@@ -1,0 +1,21 @@
+[
+  {
+    "guid": "c732ccac-25d7-4e01-8b16-3c45fe120962",
+    "name": "Goldfish Avatar Gallery",
+    "description": "Adds eight goldfish profile pictures to Jellyfin Web. Requires File Transformation 3.x.",
+    "overview": "Choose a goldfish avatar for your Jellyfin profile.",
+    "owner": "roikeman",
+    "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/roikeman/jellyfin-goldfish-gallery/v1.0.1.0/src/Web/avatars/astronaut.jpg",
+    "versions": [
+      {
+        "version": "1.0.1.0",
+        "changelog": "Initial catalog release. Joins the shared File Transformation pipeline for Jellyfin Web.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/roikeman/jellyfin-goldfish-gallery/v1.0.1.0/packages/GoldfishGallery_1.0.1.0.zip",
+        "checksum": "4b58c076a01481216cb0239ab1233d83",
+        "timestamp": "2026-12-13T12:00:00Z"
+      }
+    ]
+  }
+]
