@@ -1,0 +1,150 @@
+<!doctype html>
+<html>
+<head><title>Goldfish Avatar Gallery</title></head>
+<body>
+<div id="goldfishManager" data-role="page" class="page type-interior pluginConfigurationPage"
+     data-require="emby-input,emby-button">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2>Goldfish Avatar Gallery</h2>
+            <form>
+                <div class="inputContainer">
+                    <label for="gfAvatarName" data-copy="name">Name</label>
+                    <input is="emby-input" id="gfAvatarName" name="name" maxlength="80" required>
+                </div>
+                <div class="inputContainer">
+                    <label for="gfAvatarHebrew" data-copy="hebrew">Hebrew name (optional)</label>
+                    <input is="emby-input" id="gfAvatarHebrew" name="hebrewName" maxlength="80" dir="auto">
+                </div>
+                <div class="inputContainer">
+                    <label for="gfAvatarFile" data-copy="file">Image (JPEG, PNG or WebP, up to 5 MB)</label>
+                    <input id="gfAvatarFile" name="image" type="file" accept="image/jpeg,image/png,image/webp" required>
+                </div>
+                <button is="emby-button" type="submit" class="raised button-submit" data-copy="add">Add avatar</button>
+            </form>
+            <p role="status" aria-live="polite"></p>
+            <h3 data-copy="gallery">Gallery</h3>
+            <div class="gf-manager-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:1rem"></div>
+        </div>
+    </div>
+    <script type="text/javascript">
+        (() => {
+            const page = document.getElementById('goldfishManager');
+            const form = page.querySelector('form');
+            const grid = page.querySelector('.gf-manager-grid');
+            const status = page.querySelector('[role=status]');
+            const submit = form.querySelector('[type=submit]');
+            const file = form.elements.image;
+            let busy = false;
+            let revision = 0;
+            let text;
+
+            const en = {
+                name: 'Name', hebrew: 'Hebrew name (optional)', file: 'Image (JPEG, PNG or WebP, up to 5 MB)',
+                add: 'Add avatar', gallery: 'Gallery', remove: 'Remove', removed: 'Avatar removed.',
+                added: 'Avatar added.', empty: 'The gallery is empty.', loading: 'Loading…',
+                failed: 'The request failed. The gallery could not be updated.',
+                invalid: 'Use a valid JPEG, PNG or WebP up to 5 MB and 4096 pixels on each side.',
+                full: 'The gallery already has 64 uploaded images.',
+                confirm: 'Remove this avatar from the gallery? Existing profile pictures keep their image.'
+            };
+            const he = {
+                name: 'שם', hebrew: 'שם בעברית (אופציונלי)', file: 'תמונה (JPEG, PNG או WebP, עד 5 מ״ב)',
+                add: 'הוספת אווטר', gallery: 'גלריה', remove: 'הסרה', removed: 'האווטר הוסר.',
+                added: 'האווטר נוסף.', empty: 'הגלריה ריקה.', loading: 'טוען…',
+                failed: 'הפעולה נכשלה. לא ניתן היה לעדכן את הגלריה.',
+                invalid: 'יש לבחור תמונת JPEG, PNG או WebP תקינה, עד 5 מ״ב ו־4096 פיקסלים בכל צד.',
+                full: 'הגלריה כבר כוללת 64 תמונות שהועלו.',
+                confirm: 'להסיר את האווטר מהגלריה? תמונות פרופיל שכבר נבחרו יישארו.'
+            };
+
+            function request(path = '', options = {}) {
+                const client = window.ApiClient;
+                return fetch(client.getUrl('GoldfishGallery/avatars' + path), {
+                    ...options, cache: 'no-store',
+                    headers: { Authorization: 'MediaBrowser Token="' + client.accessToken() + '"' }
+                });
+            }
+
+            async function refresh(message = '') {
+                const current = ++revision;
+                status.textContent = text.loading;
+                const response = await request();
+                if (!response.ok) throw new Error(text.failed);
+                const avatars = await response.json();
+                if (current !== revision) return;
+                grid.replaceChildren();
+                status.textContent = message || (avatars.length ? '' : text.empty);
+                for (const avatar of avatars) {
+                    const path = '/' + encodeURIComponent(avatar.id);
+                    const card = document.createElement('div');
+                    const image = document.createElement('img');
+                    image.alt = '';
+                    image.width = 96;
+                    image.height = 96;
+                    image.style.cssText = 'border-radius:50%;display:block;background:#333';
+                    const name = document.createElement('div');
+                    name.dir = 'auto';
+                    name.style.overflowWrap = 'anywhere';
+                    name.textContent = text === he ? avatar.hebrewName || avatar.name : avatar.name;
+                    const remove = document.createElement('button');
+                    remove.className = 'raised emby-button';
+                    remove.type = 'button';
+                    remove.textContent = text.remove;
+                    remove.setAttribute('aria-label', text.remove + ' ' + name.textContent);
+                    remove.addEventListener('click', () => {
+                        if (busy || !window.confirm(text.confirm)) return;
+                        void change(path, { method: 'DELETE' }, text.removed);
+                    });
+                    card.append(image, name, remove);
+                    grid.append(card);
+                    void request(path + '.jpg').then(async result => {
+                        if (!result.ok) return;
+                        const blob = await result.blob();
+                        if (!image.isConnected) return;
+                        const url = URL.createObjectURL(blob);
+                        image.onload = image.onerror = () => URL.revokeObjectURL(url);
+                        image.src = url;
+                    }).catch(() => {});
+                }
+            }
+
+            async function change(path, options, message) {
+                if (busy) return;
+                busy = true;
+                submit.disabled = true;
+                status.textContent = text.loading;
+                try {
+                    const response = await request(path, options);
+                    if (response.status === 400 || response.status === 413) throw new Error(text.invalid);
+                    if (response.status === 409) throw new Error(text.full);
+                    if (!response.ok) throw new Error(text.failed);
+                    if (options.method === 'POST') form.reset();
+                    await refresh(message);
+                } catch (error) {
+                    status.textContent = [text.invalid, text.full].includes(error.message) ? error.message : text.failed;
+                } finally {
+                    busy = false;
+                    submit.disabled = false;
+                }
+            }
+
+            page.addEventListener('pageshow', () => {
+                text = /^he\b/i.test(document.documentElement.lang) ? he : en;
+                page.querySelectorAll('[data-copy]').forEach(node => { node.textContent = text[node.dataset.copy]; });
+                void refresh().catch(() => { status.textContent = text.failed; });
+            });
+
+            form.addEventListener('submit', event => {
+                event.preventDefault();
+                if (!file.files[0] || file.files[0].size > 5 * 1024 * 1024) {
+                    status.textContent = text.invalid;
+                    return;
+                }
+                void change('', { method: 'POST', body: new FormData(form) }, text.added);
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

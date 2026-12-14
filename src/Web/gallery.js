@@ -2,24 +2,16 @@
     'use strict';
 
     const endpoint = new URL('.', document.currentScript.src);
-    const avatars = [
-        ['batman', 'Batman', 'באטמן'],
-        ['harry-potter', 'Harry Potter', 'הארי פוטר'],
-        ['astronaut', 'Astronaut', 'אסטרונאוט'],
-        ['pirate', 'Pirate captain', 'קפטן פיראטים'],
-        ['detective', 'Detective', 'בלש'],
-        ['samurai', 'Samurai', 'סמוראי'],
-        ['chef', 'Chef', 'שף'],
-        ['dj', 'DJ', 'די־ג׳יי']
-    ];
     const words = {
         en: { open: 'Choose from gallery', title: 'Choose a profile picture', close: 'Close',
             save: 'Use this picture', saving: 'Saving…', saved: 'Profile picture updated.',
             failed: 'Could not save the picture. Try again.', loading: 'Loading previews…',
+            empty: 'No profile pictures are available.',
             loadFailed: 'Some pictures could not load. Reopen the gallery to retry.' },
         he: { open: 'בחירה מהגלריה', title: 'בחירת תמונת פרופיל', close: 'סגירה',
             save: 'בחירת התמונה', saving: 'שומר…', saved: 'תמונת הפרופיל עודכנה.',
             failed: 'שמירת התמונה נכשלה. אפשר לנסות שוב.', loading: 'טוען תמונות…',
+            empty: 'אין תמונות פרופיל בגלריה.',
             loadFailed: 'חלק מהתמונות לא נטענו. פתחו את הגלריה שוב כדי לנסות מחדש.' }
     };
 
@@ -165,8 +157,23 @@
         document.addEventListener('keydown', handleKeys, true);
         close.focus();
 
-        for (const [id, english, hebrew] of avatars) {
-            const label = locale === 'he' ? hebrew : english;
+        let avatars;
+        try {
+            const response = await request(client, new URL('avatars', endpoint), { cache: 'no-store' });
+            if (!response.ok) throw new Error('Gallery unavailable');
+            avatars = await response.json();
+        } catch {
+            status.textContent = text.loadFailed;
+            return;
+        }
+        if (closed) return;
+        if (!avatars.length) {
+            status.textContent = text.empty;
+            return;
+        }
+
+        for (const { id, name, hebrewName } of avatars) {
+            const label = locale === 'he' ? hebrewName || name : name;
             const node = button('gf-avatar');
             node.disabled = true;
             node.setAttribute('aria-pressed', 'false');
@@ -211,7 +218,7 @@
         const results = await Promise.all(tiles.map(async tile => {
             try {
                 const url = new URL('avatars/' + tile.id + '.jpg', endpoint);
-                const response = await request(client, url);
+                const response = await request(client, url, { cache: 'no-store' });
                 if (!response.ok) return false;
                 const blob = await response.blob();
                 if (closed) return false;

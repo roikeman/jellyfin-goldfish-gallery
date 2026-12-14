@@ -30,6 +30,20 @@ Users choose their pictures from their own profiles once the server
 administrator has installed the plugin. Native clients can display the saved
 picture through Jellyfin's standard profile image support.
 
+## Manage avatars
+
+Open **Dashboard → Plugins → My Plugins → Goldfish Avatar Gallery** as a
+server administrator. Enter a name, optionally add a Hebrew name, and upload a
+JPEG, PNG or WebP image up to 5 MB and 4096 pixels per side. The server crops
+the image to a square and saves a 320×320 JPEG.
+
+Use **Remove** next to an avatar to take it out of the gallery, including
+avatars bundled with the plugin. The gallery updates the next time a user
+opens it. Existing profile pictures keep their selected image.
+
+Uploaded avatars and removals are stored in the Jellyfin data directory
+under `goldfish-gallery` and survive plugin updates.
+
 ## Troubleshooting
 
 - If the gallery is missing from the catalog, confirm the repository is enabled
